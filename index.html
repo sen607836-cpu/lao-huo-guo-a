@@ -1,0 +1,81 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>捞火锅啊</title>
+<style>*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{font-family:"PingFang SC","Microsoft YaHei",sans-serif;background:linear-gradient(180deg,#ffe3c9,#fff3e0 55%,#ffe9e9);min-height:100vh;user-select:none}
+#top{display:flex;justify-content:space-between;padding:14px 18px;color:#8c3a12;font-weight:700}
+#top .t{font-size:24px}.pill{background:#fff9;border-radius:20px;padding:4px 12px}
+#pot{position:relative;margin:8px auto;width:min(94vw,430px);height:min(54vh,500px);background:radial-gradient(ellipse at 50% 45%,#ff7043,#d84315 70%,#8d2b0e);border-radius:50%/46%;box-shadow:inset 0 0 60px #0006,0 10px 24px #0003;overflow:hidden}
+.food{position:absolute;font-size:46px;cursor:pointer;transform:translate(-50%,-50%);transition:transform .15s,opacity .2s;filter:drop-shadow(0 3px 3px #0005)}
+.food.dark{filter:brightness(.62) saturate(.6)}
+#tray{margin:6px auto;width:min(94vw,430px);height:64px;background:#ffffffd9;border:3px solid #ff7043;border-radius:16px;display:flex;align-items:center;justify-content:space-evenly}
+.slot{width:50px;height:50px;border-radius:12px;background:#0001;display:flex;align-items:center;justify-content:center;font-size:29px}
+#msg{text-align:center;font-weight:700;color:#8c3a12;min-height:28px}
+#btns{display:flex;gap:10px;justify-content:center;padding:8px}
+button{border:0;border-radius:22px;padding:11px 22px;font-size:16px;font-weight:700;background:#e64a19;color:#fff;box-shadow:0 3px 0 #bf360c;cursor:pointer}
+button.blue{background:#3d8bff;box-shadow:0 3px 0 #2563c4}
+#mask{position:fixed;inset:0;background:#0009;display:none;align-items:center;justify-content:center;z-index:9}
+#card{background:#fff;border-radius:22px;padding:28px;text-align:center;width:min(86vw,340px)}
+#card h2{font-size:30px;margin-bottom:8px}#card p{color:#555;margin-bottom:18px;line-height:1.6}</style></head><body>
+<div id="top"><div class="t">🍲 捞火锅啊</div><div class="pill" id="info">第1关</div></div>
+<div id="pot"></div>
+<div id="msg">从锅里捞食材，3个相同吃掉，碗满7个就撑了</div>
+<div id="tray"></div>
+<div id="btns"><button class="blue" id="stir">🥄 搅一搅</button><button id="share">复制战绩</button></div>
+<div id="mask"><div id="card"><h2 id="mt"></h2><p id="mp"></p><button id="again">再来一锅</button></div></div>
+<script>
+const FOODS=['🥩','🦐','🍄','🥬','🌽','🥚','🍥','🦑','🥟','🍢','🧀','🥓'];
+const pot=document.getElementById('pot'),trayEl=document.getElementById('tray'),msg=document.getElementById('msg');
+let level=1,items=[],tray=[],over=false,stirs=2,cleared=0;
+let AC;function beep(f,d=.12,t='sine',v=.15){try{AC=AC||new(window.AudioContext||webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain();o.type=t;o.frequency.value=f;g.gain.setValueAtTime(v,AC.currentTime);g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+d);o.connect(g).connect(AC.destination);o.start();o.stop(AC.currentTime+d)}catch(e){}}
+function start(lv){
+ level=lv;items=[];tray=[];over=false;stirs=2;cleared=0;pot.innerHTML='';
+ const types=Math.min(6+lv,12),groups=10+lv*4;
+ let pool=[];for(let g=0;g<groups;g++){const ic=FOODS[g%types];pool.push(ic,ic,ic)}
+ pool.sort(()=>Math.random()-.5);
+ pool.forEach((ic,i)=>{
+   const ang=Math.random()*Math.PI*2,rad=Math.sqrt(Math.random())*0.40;
+   const x=50+Math.cos(ang)*rad*100,y=50+Math.sin(ang)*rad*92;
+   addFood(ic,x,y,i);
+ });
+ render();msg.textContent='第'+lv+'关：捞3个相同吃掉，碗满7个撑爆';
+}
+function addFood(icon,x,y,L){
+ const el=document.createElement('div');el.className='food';el.textContent=icon;
+ el.style.left=x+'%';el.style.top=y+'%';el.style.zIndex=L;
+ const t={icon,x,y,L,el,gone:false};el.onclick=()=>pick(t);pot.appendChild(el);items.push(t);
+}
+function covered(t){return items.some(o=>!o.gone&&o.L>t.L&&Math.abs(o.x-t.x)<10&&Math.abs(o.y-t.y)<10)}
+function render(){
+ items.forEach(t=>{if(!t.gone)t.el.classList.toggle('dark',covered(t))});
+ trayEl.innerHTML='';for(let i=0;i<7;i++){const s=document.createElement('div');s.className='slot';s.textContent=tray[i]||'';trayEl.appendChild(s)}
+ document.getElementById('info').textContent='第'+level+'关 · 锅里剩'+items.filter(t=>!t.gone).length;
+}
+function pick(t){
+ if(over||t.gone)return;
+ if(covered(t)){msg.textContent='被压在下面了，先捞上面的';beep(220,.1);return}
+ t.gone=true;t.el.style.opacity=0;t.el.style.pointerEvents='none';beep(620,.08);
+ let idx=tray.lastIndexOf(t.icon);if(idx>=0)tray.splice(idx+1,0,t.icon);else tray.push(t.icon);
+ if(tray.filter(x=>x===t.icon).length>=3){tray=tray.filter(x=>x!==t.icon);cleared++;
+   [660,880,1100].forEach((f,i)=>setTimeout(()=>beep(f,.14),i*70));msg.textContent='😋 吃掉一组！'}
+ render();
+ if(tray.length>=7)end(false);else if(items.every(x=>x.gone))end(true);
+}
+function end(win){over=true;if(!win)beep(170,.5,'sawtooth',.12);
+ document.getElementById('mt').textContent=win?'🍲 捞完了！':'🤢 撑爆了';
+ document.getElementById('mp').innerHTML=(win?'一锅捞得干干净净':'碗满了，吃不下了')+'<br>第'+level+'关 · 吃掉'+cleared+'组';
+ const b=document.getElementById('again');b.textContent=win?'下一锅':'再来一锅';
+ document.getElementById('mask').style.display='flex';
+ b.onclick=()=>{document.getElementById('mask').style.display='none';start(win?level+1:level)}}
+document.getElementById('stir').onclick=()=>{
+ if(over||stirs<=0){msg.textContent='搅锅道具用完了';return}
+ stirs--;items.filter(t=>!t.gone).forEach(t=>{
+   const ang=Math.random()*Math.PI*2,rad=Math.sqrt(Math.random())*0.40;
+   t.x=50+Math.cos(ang)*rad*100;t.y=50+Math.sin(ang)*rad*92;
+   t.L=Math.floor(Math.random()*999);t.el.style.left=t.x+'%';t.el.style.top=t.y+'%';t.el.style.zIndex=t.L});
+ beep(500,.2,'triangle');render();msg.textContent='搅匀了，道具剩'+stirs+'次'};
+document.getElementById('share').onclick=async e=>{
+ const t='🍲捞火锅啊 我捞到第'+level+'关吃掉'+cleared+'组！你能捞完吗？';
+ try{await navigator.clipboard.writeText(t);e.target.textContent='已复制 ✓'}catch(_){e.target.textContent=t}
+ setTimeout(()=>e.target.textContent='复制战绩',1600)};
+start(1);
+</script></body></html>
